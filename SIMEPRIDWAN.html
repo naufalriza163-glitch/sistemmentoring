@@ -1,0 +1,153 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SIMEP</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#F7F1E7;--brown:#A97850;--gold:#D9B66F;--sage:#526B5B;--ink:#343434;--grey:#77716B;--beige:#E8DED0}
+*{box-sizing:border-box}body{margin:0;font-family:'Plus Jakarta Sans',sans-serif;background:var(--cream);color:var(--ink)}
+h1,h2,.t{font-family:'Playfair Display',serif;margin:0 0 6px}.g{color:var(--grey);font-size:13px}
+.card{background:#fff;border:1px solid var(--beige);border-radius:18px;box-shadow:0 4px 18px rgba(169,120,80,.08);padding:16px;transition:.2s}
+.card:hover{transform:translateY(-2px)}
+button{background:var(--brown);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:600 14px 'Plus Jakarta Sans',sans-serif;cursor:pointer;margin:2px}
+.btn2{background:#fff;color:var(--brown);border:1px solid var(--brown)}.red{background:#b3402f}
+input,select,textarea{width:100%;border:1px solid var(--beige);border-radius:12px;padding:10px 12px;font:inherit;background:#fff;margin:4px 0 10px}
+.gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.bd{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--beige)}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin:10px 0}.tabs button{white-space:nowrap}
+.pb{height:10px;background:var(--beige);border-radius:9px;overflow:hidden}.pb i{display:block;height:100%;background:var(--sage);transition:width .6s}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:8px;border-bottom:1px solid var(--beige);text-align:left}
+#login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(rgba(247,241,231,.85),rgba(247,241,231,.85)),url(perpustakaan.webp) center/cover,var(--cream)}
+#app{display:none}#sb{width:250px;background:#fff;border-right:1px solid var(--beige);position:fixed;inset:0 auto 0 0;padding:14px;z-index:40;transition:.25s}
+nav a{display:block;padding:12px 14px;border-radius:12px;cursor:pointer;font-weight:500}nav a:hover{background:var(--cream)}nav a.on{background:var(--brown);color:#fff}
+main{margin-left:250px;min-width:0;transition:.25s}#tb{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#fff;border-bottom:1px solid var(--beige);position:sticky;top:0}
+#c{padding:18px;max-width:1100px;margin:auto}
+@media(max-width:899px){main{margin-left:0}#sb{transform:translateX(-100%)}body.tg #sb{transform:none}}
+@media(min-width:900px){body.tg #sb{transform:translateX(-100%)}body.tg main{margin-left:0}}
+.mo{position:fixed;inset:0;background:rgba(52,52,52,.45);z-index:90;display:grid;place-items:center;padding:12px}.mb{width:100%;max-width:640px;max-height:92vh;overflow:auto}
+.op{display:block;padding:6px 0}.op input{width:auto;margin-right:6px}
+#ts{position:fixed;top:12px;right:12px;left:12px;z-index:99;max-width:360px;margin-left:auto;padding:12px 16px;border-radius:12px;color:#fff;display:none}
+@media print{#sb,#tb,button{display:none}main{margin:0}}
+</style></head><body>
+<div id="ts"></div>
+<div id="login"><form class="card" style="width:100%;max-width:400px;padding:26px" onsubmit="doLogin(event)">
+<div style="text-align:center"><div style="font-size:42px">📚</div><h1>SIMEP</h1><p class="g">Sistem Monitoring dan Evaluasi Pembelajaran</p></div>
+<div style="display:flex;gap:8px;margin:14px 0"><label style="flex:1"><input type="radio" name="r" value="guru" checked style="width:auto"> Guru</label><label style="flex:1"><input type="radio" name="r" value="siswa" style="width:auto"> Siswa</label></div>
+Username<input id="u" autocapitalize="none" autocomplete="username">
+Password<div style="position:relative"><input id="p" type="password" autocomplete="current-password"><span onclick="p.type=p.type=='password'?'text':'password'" style="position:absolute;right:12px;top:14px;cursor:pointer">👁</span></div>
+<button style="width:100%">Login</button></form></div>
+<div id="app"><aside id="sb"></aside><main><div id="tb"></div><div id="c"></div></main></div>
+<script>
+const K='simep_v1',$=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const h=s=>{let x=5381;for(const c of s)x=(x*33^c.charCodeAt(0))>>>0;return'h'+x},id=()=>Math.random().toString(36).slice(2,9),now=()=>new Date().toISOString();
+const F=t=>t?new Date(t).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'-';
+const seed=()=>({users:[{id:'g1',un:'guru',pw:h('Guru123'),role:'guru',name:'Guru Demo'},{id:'s1',un:'siswa',pw:h('Murid123'),role:'siswa',name:'Siswa Demo',cls:'VII A'}],mat:[],act:[],sub:[],att:[],log:[],wt:{t:50,k:50}});
+let D=JSON.parse(localStorage.getItem(K)||'null')||seed(),me=null,pg='dash',tab='all',T=0;
+const save=()=>localStorage.setItem(K,JSON.stringify(D)),U=i=>D.users.find(u=>u.id===i)||{},ss=()=>D.users.filter(u=>u.role==='siswa');
+const log=(a,r)=>{if(me.role==='siswa'){D.log.unshift({sid:me.id,a,r,t:now()});save()}};
+const AL={login:'Login',logout:'Logout',buka_materi:'Membuka materi',unduh_materi:'Mengunduh materi',kumpul_tugas:'Mengumpulkan tugas',mulai_kuis:'Memulai kuis',selesai_kuis:'Menyelesaikan kuis'};
+function toast(m,e){const t=$('#ts');t.textContent=m;t.style.background=e?'#b3402f':'#526B5B';t.style.display='block';setTimeout(()=>t.style.display='none',3200)}
+const modal=x=>{closeM();const d=document.createElement('div');d.id='m';d.className='mo';d.innerHTML=`<div class="card mb">${x}<p><button class="btn2" onclick="closeM()">Tutup</button></p></div>`;document.body.appendChild(d)};
+const closeM=()=>{clearInterval(T);$('#m')?.remove()};
+const empty=(t='Belum ada aktivitas pembelajaran')=>`<div class="card" style="text-align:center"><div style="font-size:48px">🗂️</div><p class="g">${t}</p></div>`;
+/* ---------- AUTH ---------- */
+function doLogin(e){e.preventDefault();const u=$('#u').value.trim().toLowerCase(),r=document.querySelector('[name=r]:checked').value;
+const x=D.users.find(z=>z.un===u&&z.pw===h($('#p').value));
+if(!x)return toast('Username atau password salah',1);if(x.role!==r)return toast('Akun ini bukan akun '+r,1);
+me=x;localStorage.setItem('simep_s',x.id);log('login');start()}
+function logout(){log('logout');localStorage.removeItem('simep_s');location.reload()}
+const MN={guru:[['dash','🏠','Dashboard'],['mat','📖','Materi'],['eval','📝','Tugas & Evaluasi'],['rek','📊','Rekap Mentoring'],['prof','👤','Profil']],siswa:[['dash','🏠','Dashboard'],['mat','📖','Materi'],['eval','📝','Tugas & Evaluasi'],['has','🏆','Hasil Belajar'],['prof','👤','Profil']]};
+function start(){$('#login').style.display='none';$('#app').style.display='block';
+$('#sb').innerHTML=`<div class="t" style="font-size:26px;padding:8px">SIMEP</div><div class="g" style="padding:0 8px 10px">${me.role=='guru'?'Panel Guru':'Panel Siswa'}</div><nav>`+MN[me.role].map(m=>`<a id="n_${m[0]}" onclick="go('${m[0]}')">${m[1]} ${m[2]}</a>`).join('')+`<a onclick="logout()">🚪 Logout</a></nav>`;
+$('#tb').innerHTML=`<button onclick="document.body.classList.toggle('tg')">☰</button><b>${E(me.name)}</b>`;go('dash')}
+function go(p){pg=p;if(innerWidth<900)document.body.classList.remove('tg');document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.id=='n_'+p));$('#c').innerHTML=V[p]();scrollTo(0,0)}
+/* ---------- LOGIKA DATA ---------- */
+const vis=s=>D.act.filter(a=>a.status=='pub'&&(a.cls=='Semua'||a.cls==s.cls)),over=a=>a.due&&new Date(a.due)<new Date();
+const sub=(a,s)=>D.sub.find(x=>x.aid==a&&x.sid==s),att=(a,s)=>D.att.find(x=>x.aid==a&&x.sid==s);
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,fx=v=>v==null?'–':(+v).toFixed(1);
+function calc(s){const A=vis(s),ts=A.filter(a=>a.type=='tugas'),ks=A.filter(a=>a.type=='kuis');
+const t=avg(ts.map(a=>sub(a.id,s.id)?.score).filter(v=>v!=null)),k=avg(ks.map(a=>att(a.id,s.id)?.score).filter(v=>v!=null));
+const r=t!=null&&k!=null?(t*D.wt.t+k*D.wt.k)/100:(t??k);
+const dn=ts.filter(a=>sub(a.id,s.id)).length+ks.filter(a=>att(a.id,s.id)).length;
+return{t,k,r,p:A.length?Math.round(dn/A.length*100):0,n:A.length}}
+const card=(l,n,i)=>`<div class="card"><div style="font-size:26px">${i}</div><b style="font-size:28px">${n}</b><div class="g">${l}</div></div>`;
+const V={};
+/* ---------- DASHBOARD ---------- */
+V.dash=()=>me.role=='guru'?dG():dS();
+function dG(){const A=D.act.filter(a=>a.status=='pub'),T_=A.filter(a=>a.type=='tugas'),K_=A.filter(a=>a.type=='kuis');
+const exp=T_.reduce((n,a)=>n+ss().filter(s=>a.cls=='Semua'||a.cls==s.cls).length,0),got=D.sub.filter(x=>T_.some(a=>a.id==x.aid)).length,pct=exp?Math.round(got/exp*100):0;
+return `<h1>Selamat Datang, Bapak/Ibu Guru!</h1><p class="g">Ringkasan pembelajaran Anda.</p><div class="gr">${card('Siswa',ss().length,'👩‍🎓')}${card('Materi',D.mat.length,'📖')}${card('Tugas aktif',T_.length,'📝')}${card('Kuis aktif',K_.length,'❓')}${card('Tugas dikumpulkan',got,'✅')}${card('Belum selesai',exp-got,'⏳')}</div>
+<div class="card"><b>Penyelesaian tugas: ${pct}%</b><div class="pb"><i style="width:${pct}%"></i></div></div>
+<h2 style="margin-top:18px">Aktivitas Siswa Terbaru</h2>`+(D.log.length?`<div class="card tw"><table>`+D.log.slice(0,8).map(l=>`<tr><td>${E(U(l.sid).name)}</td><td>${E(U(l.sid).cls||'')}</td><td>${AL[l.a]}</td><td class="g">${F(l.t)}</td></tr>`).join('')+`</table></div>`:empty())}
+const MOT=['Setiap langkah kecil membawamu lebih dekat ke tujuan.','Belajar hari ini, hebat esok hari.','Tidak apa salah, yang penting terus mencoba.','Rajin pangkal pandai!'];
+function dS(){const A=vis(me),ts=A.filter(a=>a.type=='tugas'),ks=A.filter(a=>a.type=='kuis'),c=calc(me);
+const bt=ts.filter(a=>!sub(a.id,me.id)),bk=ks.filter(a=>!att(a.id,me.id));
+return `<div class="card" style="background:linear-gradient(90deg,#fff,#F7F1E7)"><div class="row"><div><h1>Halo, Selamat Datang, ${E(me.name)}!</h1><p class="g">Siap belajar dan meraih pencapaian baru hari ini?</p></div><div style="font-size:56px">🧑‍🎓📚</div></div></div>
+<div class="gr">${card('Materi tersedia',D.mat.filter(m=>m.cls=='Semua'||m.cls==me.cls).length,'📖')}${card('Tugas belum dikerjakan',bt.length,'⏳')}${card('Tugas dikumpulkan',ts.length-bt.length,'✅')}${card('Kuis belum dikerjakan',bk.length,'❓')}${card('Nilai rata-rata',fx(c.r),'⭐')}</div>
+<div class="card"><b>Progress aktivitas: ${c.p}%</b><div class="pb"><i style="width:${c.p}%"></i></div></div>
+<h2 style="margin-top:18px">Tugas Mendatang</h2>${bt.length?bt.map(a=>`<div class="card" style="margin:6px 0">${E(a.title)} <span class="g">· tenggat ${F(a.due)}</span></div>`).join(''):empty('Tidak ada tugas yang menunggu 🎉')}
+<h2 style="margin-top:18px">Kuis Aktif</h2>${bk.filter(a=>!over(a)).map(a=>`<div class="card" style="margin:6px 0">${E(a.title)} <button onclick="go('eval')">Kerjakan</button></div>`).join('')||empty('Belum ada kuis aktif')}
+<div class="card" style="margin-top:18px">💡 ${MOT[Math.floor(Date.now()/36e5)%MOT.length]}</div>`}
+/* ---------- MATERI ---------- */
+V.mat=()=>{const L=D.mat.filter(m=>me.role=='guru'||m.cls=='Semua'||m.cls==me.cls);
+return `<div class="row"><h1>Materi</h1>${me.role=='guru'?'<button onclick="formMat()">+ Tambah Materi</button>':''}</div>`+(L.length?L.map(m=>`<div class="card" style="margin:10px 0"><b>📄 ${E(m.title)}</b> <span class="bd">${E(m.cls)}</span> ${m.wk?`<span class="bd">Minggu ${E(m.wk)}</span>`:''}<p class="g">${E(m.desc)}</p>
+<button onclick="openMat('${m.id}')">Buka</button>${me.role=='guru'?`<span class="g">Dibuka ${D.log.filter(l=>l.r==m.id&&l.a=='buka_materi').length}x</span> <button class="red" onclick="delMat('${m.id}')">Hapus</button>`:''}</div>`).join(''):empty())};
+function formMat(){modal(`<h2>Tambah Materi</h2>Judul<input id="f1">Deskripsi<textarea id="f2"></textarea>Kelas (Semua / nama kelas)<input id="f3" value="Semua">Minggu ke-<input id="f4" type="number">Tautan materi (Google Drive / YouTube / PDF)<input id="f5" placeholder="https://..."><button onclick="saveMat()">Simpan & Publikasikan</button>`)}
+function saveMat(){if(!$('#f1').value.trim())return toast('Judul wajib diisi',1);D.mat.unshift({id:id(),title:$('#f1').value.trim(),desc:$('#f2').value,cls:$('#f3').value.trim()||'Semua',wk:$('#f4').value,url:$('#f5').value.trim(),t:now()});save();closeM();toast('Materi tersimpan');go('mat')}
+function openMat(i){const m=D.mat.find(x=>x.id==i);log('buka_materi',i);m.url?window.open(m.url,'_blank'):toast('Materi ini tidak memiliki tautan',1)}
+function delMat(i){if(confirm('Hapus materi ini?')){D.mat=D.mat.filter(x=>x.id!=i);save();go('mat')}}
+/* ---------- TUGAS & EVALUASI ---------- */
+const tabF=a=>tab=='all'||(tab=='tugas'&&a.type=='tugas')||(tab=='kuis'&&a.type=='kuis')||(tab=='draft'&&a.status=='draft')||(tab=='aktif'&&a.status=='pub'&&!over(a))||(tab=='selesai'&&over(a));
+V.eval=()=>{const L=(me.role=='guru'?D.act:vis(me)).filter(tabF);
+return `<div class="row"><h1>Tugas & Evaluasi</h1>${me.role=='guru'?'<button onclick="choose()">+ BUAT AKTIVITAS</button>':''}</div><div class="tabs">`+[['all','Semua Aktivitas'],['tugas','Tugas'],['kuis','Kuis'],['draft','Draft'],['aktif','Aktif'],['selesai','Selesai']].map(t=>`<button class="${tab==t[0]?'':'btn2'}" onclick="tab='${t[0]}';go('eval')">${t[1]}</button>`).join('')+`</div>`+(L.length?L.map(item).join(''):empty())};
+function item(a){const k=a.type=='kuis',b=`<span class="bd" style="background:${k?'#dfe8e1':'#f1e3d3'}">${k?'❓ Kuis':'📝 Tugas'}</span>`;let s='';
+if(me.role=='guru')s=`<span class="bd">${a.status=='pub'?'Dipublikasikan':'Draft'}</span><p class="g">Kelas ${E(a.cls)} · batas ${F(a.due)}</p><button onclick="hasil('${a.id}')">Lihat ${k?'Hasil':'Pengumpulan'}</button><button class="btn2" onclick="togPub('${a.id}')">${a.status=='pub'?'Jadikan Draft':'Publikasikan'}</button><button class="red" onclick="delAct('${a.id}')">Hapus</button>`;
+else if(!k){const x=sub(a.id,me.id);s=`<p class="g">Tenggat ${F(a.due)}</p><p>${x?(x.score!=null?`✅ Dinilai: <b>${x.score}</b>${x.fb?' · Catatan: '+E(x.fb):''}`:x.late?'⚠️ Terlambat (menunggu nilai)':'📤 Sudah dikumpulkan'):'⏳ Belum dikerjakan'}</p><button onclick="kerja('${a.id}')">${x?'Kirim Ulang':'Kerjakan'}</button>`}
+else{const x=att(a.id,me.id);s=`<p class="g">${a.dur?a.dur+' menit · ':''}ditutup ${F(a.due)}</p><p>${x?`🎉 Nilai: <b>${x.score}</b> (${x.ok}/${x.total} benar)`:over(a)?'🔒 Ditutup':'⏳ Belum dikerjakan'}</p>${(!x||a.retry)&&!over(a)?`<button onclick="startKuis('${a.id}')">Mulai Kuis</button>`:''}`}
+return `<div class="card" style="margin:10px 0">${b} <b>${E(a.title)}</b><p class="g">${E(a.desc)}</p>${s}</div>`}
+const choose=()=>modal(`<h2>Buat Aktivitas</h2><button onclick="formTugas()">📝 Buat Tugas</button><button onclick="formKuis()">❓ Buat Kuis</button>`);
+function formTugas(){modal(`<h2>Buat Tugas</h2>Judul<input id="f1">Petunjuk<textarea id="f2"></textarea>Kelas (Semua / nama kelas)<input id="f3" value="Semua">Batas pengumpulan<input id="f4" type="datetime-local"><button class="btn2" onclick="saveT('draft')">Simpan Draft</button><button onclick="saveT('pub')">Publikasikan</button>`)}
+function saveT(st){if(!$('#f1').value.trim())return toast('Judul wajib diisi',1);D.act.unshift({id:id(),type:'tugas',title:$('#f1').value.trim(),desc:$('#f2').value,cls:$('#f3').value.trim()||'Semua',due:$('#f4').value,status:st,t:now()});save();closeM();toast('Tugas tersimpan');go('eval')}
+function formKuis(){modal(`<h2>Buat Kuis</h2>Judul<input id="f1">Deskripsi<textarea id="f2"></textarea>Kelas (Semua / nama kelas)<input id="f3" value="Semua">Durasi menit (0 = tanpa timer)<input id="f5" type="number" value="0">Berakhir<input id="f4" type="datetime-local"><label class="op"><input type="checkbox" id="f6"> Boleh mengulang</label><div id="qs"></div><button class="btn2" onclick="addQ()">+ Tambah Soal</button><button class="btn2" onclick="saveK('draft')">Simpan Draft</button><button onclick="saveK('pub')">Publikasikan</button>`);addQ()}
+function addQ(){const d=document.createElement('div');d.className='card q';d.style.margin='10px 0';d.innerHTML=`<b>Soal</b><input class="qq" placeholder="Pertanyaan">`+'ABCD'.split('').map(l=>`<input class="qo" placeholder="Pilihan ${l}">`).join('')+`<select class="qk">${'ABCD'.split('').map((l,i)=>`<option value="${i}">Jawaban benar: ${l}</option>`).join('')}</select><button class="red" onclick="this.parentNode.remove()">Hapus Soal</button>`;$('#qs').appendChild(d)}
+function saveK(st){const qs=[...document.querySelectorAll('.q')].map(d=>({q:d.querySelector('.qq').value.trim(),o:[...d.querySelectorAll('.qo')].map(i=>i.value.trim()),k:+d.querySelector('.qk').value}));
+if(!$('#f1').value.trim())return toast('Judul wajib diisi',1);if(!qs.length||qs.some(q=>!q.q||q.o.some(o=>!o)))return toast('Lengkapi semua soal dan pilihan A–D',1);
+D.act.unshift({id:id(),type:'kuis',title:$('#f1').value.trim(),desc:$('#f2').value,cls:$('#f3').value.trim()||'Semua',dur:+$('#f5').value||0,due:$('#f4').value,retry:$('#f6').checked,status:st,qs,t:now()});save();closeM();toast('Kuis tersimpan');go('eval')}
+function togPub(i){const a=D.act.find(x=>x.id==i);a.status=a.status=='pub'?'draft':'pub';save();go('eval')}
+function delAct(i){if(confirm('Hapus aktivitas ini beserta datanya?')){D.act=D.act.filter(x=>x.id!=i);D.sub=D.sub.filter(x=>x.aid!=i);D.att=D.att.filter(x=>x.aid!=i);save();go('eval')}}
+/* siswa: tugas */
+function kerja(i){const a=D.act.find(x=>x.id==i),x=sub(i,me.id);log('kumpul_tugas_buka',i);modal(`<h2>${E(a.title)}</h2><p>${E(a.desc)}</p>Jawaban / tautan hasil pekerjaan (mis. link Google Drive)<textarea id="f1" rows="5">${E(x?.ans||'')}</textarea><button onclick="sendT('${i}')">Kirim Tugas</button>`)}
+function sendT(i){const a=D.act.find(x=>x.id==i),v=$('#f1').value.trim();if(!v)return toast('Isi jawaban atau tautan dulu',1);
+const old=sub(i,me.id);if(old&&old.score!=null)return toast('Tugas sudah dinilai, tidak bisa diubah',1);
+D.sub=D.sub.filter(x=>!(x.aid==i&&x.sid==me.id));D.sub.push({id:id(),aid:i,sid:me.id,ans:v,t:now(),late:!!over(a)});log('kumpul_tugas',i);save();closeM();toast('Tugas berhasil dikirim');go('eval')}
+/* siswa: kuis */
+function startKuis(i){const a=D.act.find(x=>x.id==i);if(over(a))return toast('Kuis sudah ditutup',1);if(att(i,me.id)&&!a.retry)return toast('Kuis tidak dapat diulang',1);log('mulai_kuis',i);
+modal(`<h2>${E(a.title)}</h2><p>${E(a.desc)}</p>${a.dur?'<b id="tm"></b>':''}`+a.qs.map((q,n)=>`<div class="card" style="margin:10px 0"><b>${n+1}. ${E(q.q)}</b>`+q.o.map((o,j)=>`<label class="op"><input type="radio" name="q${n}" value="${j}"> ${'ABCD'[j]}. ${E(o)}</label>`).join('')+`</div>`).join('')+`<button onclick="sendK('${i}')">Kirim Kuis</button>`);
+if(a.dur){let s=a.dur*60;T=setInterval(()=>{s--;const e=$('#tm');if(!e)return clearInterval(T);e.textContent='⏱ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s<=0){clearInterval(T);sendK(i)}},1000)}}
+function sendK(i){const a=D.act.find(x=>x.id==i);let ok=0;const ans=a.qs.map((q,n)=>{const r=document.querySelector(`[name=q${n}]:checked`);const v=r?+r.value:-1;if(v==q.k)ok++;return v});
+const sc=Math.round(ok/a.qs.length*10000)/100;D.att=D.att.filter(x=>!(x.aid==i&&x.sid==me.id));D.att.push({id:id(),aid:i,sid:me.id,ans,ok,total:a.qs.length,score:sc,t1:now()});log('selesai_kuis',i);save();
+modal(`<div style="text-align:center"><div style="font-size:60px">🏆</div><h2>Kuis selesai!</h2><p>Nilai kamu: <b style="font-size:32px">${sc}</b></p><p class="g">${ok} benar dari ${a.qs.length} soal</p></div>`);go('eval')}
+/* guru: hasil */
+function hasil(i){const a=D.act.find(x=>x.id==i),S=ss().filter(s=>a.cls=='Semua'||a.cls==s.cls);
+if(a.type=='tugas'){modal(`<h2>${E(a.title)}</h2><div class="tw"><table><tr><th>Siswa</th><th>Status</th><th>Jawaban</th><th>Nilai</th><th>Catatan</th><th></th></tr>`+S.map(s=>{const x=sub(i,s.id);return `<tr><td>${E(s.name)}</td><td>${x?(x.score!=null?'Dinilai':x.late?'Terlambat':'Dikumpulkan'):'Belum'}</td><td style="max-width:160px;word-break:break-all">${x?E(x.ans):'-'}</td>${x?`<td><input id="n_${s.id}" type="number" min="0" max="100" value="${x.score??''}" style="width:70px"></td><td><input id="c_${s.id}" value="${E(x.fb||'')}"></td><td><button onclick="nilai('${i}','${s.id}')">Simpan</button></td>`:'<td></td><td></td><td></td>'}</tr>`}).join('')+`</table></div>`)}
+else{const R=S.map(s=>({s,x:att(i,s.id)})),N=R.filter(r=>r.x).map(r=>r.x.score);
+modal(`<h2>${E(a.title)}</h2><p>Rata-rata <b>${fx(avg(N))}</b> · Tertinggi <b>${N.length?Math.max(...N):'–'}</b> · Terendah <b>${N.length?Math.min(...N):'–'}</b></p><div class="tw"><table><tr><th>Siswa</th><th>Status</th><th>Benar</th><th>Nilai</th></tr>`+R.map(r=>`<tr><td>${E(r.s.name)}</td><td>${r.x?'Selesai':'Belum mengerjakan'}</td><td>${r.x?r.x.ok+'/'+r.x.total:'-'}</td><td>${r.x?r.x.score:'-'}</td></tr>`).join('')+`</table></div><h3>Analisis per soal</h3>`+a.qs.map((q,n)=>{const t=N.length,b=D.att.filter(x=>x.aid==i&&x.ans[n]==q.k).length;return `<p>${n+1}. ${E(q.q)} — benar ${b}/${t}</p>`}).join(''))}}
+function nilai(i,s){const x=sub(i,s),v=$('#n_'+s).value;if(v===''||v<0||v>100)return toast('Nilai harus 0–100',1);x.score=+v;x.fb=$('#c_'+s).value;save();toast('Nilai tersimpan')}
+/* ---------- REKAP ---------- */
+V.rek=()=>{const S=ss();return `<h1>Rekap Mentoring</h1><div class="card"><b>Bobot nilai</b><div class="row">Tugas % <input id="wt" type="number" value="${D.wt.t}" style="width:80px"> Kuis % <input id="wk" type="number" value="${D.wt.k}" style="width:80px"><button onclick="setW()">Simpan Bobot</button></div></div>
+<div class="row" style="margin:12px 0"><input id="q" placeholder="Cari nama siswa..." oninput="filt()" style="max-width:260px"><span><button class="btn2" onclick="csv()">Unduh Excel (CSV)</button><button class="btn2" onclick="print()">Cetak / PDF</button><button onclick="formSis()">+ Tambah Siswa</button></span></div>
+<div class="card tw"><table id="tb2"><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Nilai tugas</th><th>Nilai kuis</th><th>Rata-rata</th><th>Selesai</th><th>Ket.</th><th></th></tr>`+S.map((s,n)=>{const c=calc(s);return `<tr><td>${n+1}</td><td>${E(s.name)}</td><td>${E(s.cls)}</td><td>${c.t==null?'Belum mengerjakan':fx(c.t)}</td><td>${c.k==null?'Belum mengerjakan':fx(c.k)}</td><td>${fx(c.r)}</td><td>${c.p}%</td><td>${c.r==null?'Belum ada nilai':c.r>=75?'Tuntas':'Perlu bimbingan'}</td><td><button class="btn2" onclick="detail('${s.id}')">Detail</button></td></tr>`}).join('')+`</table></div>`};
+function filt(){const q=$('#q').value.toLowerCase();document.querySelectorAll('#tb2 tr').forEach((r,i)=>i&&(r.style.display=r.textContent.toLowerCase().includes(q)?'':'none'))}
+function setW(){const t=+$('#wt').value,k=+$('#wk').value;if(t+k!=100||t<0||k<0)return toast('Total bobot harus 100',1);D.wt={t,k};save();toast('Bobot tersimpan');go('rek')}
+function csv(){let r=[['No','Nama','Kelas','Nilai Tugas','Nilai Kuis','Rata-rata','Selesai %']];ss().forEach((s,n)=>{const c=calc(s);r.push([n+1,s.name,s.cls,fx(c.t),fx(c.k),fx(c.r),c.p])});
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+r.map(x=>x.map(v=>'"'+v+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='rekap-nilai.csv';a.click()}
+function detail(i){const s=U(i);modal(`<h2>${E(s.name)}</h2><p class="g">${E(s.un)} · ${E(s.cls)}</p><h3>Riwayat aktivitas</h3><div class="tw"><table>`+(D.log.filter(l=>l.sid==i).slice(0,30).map(l=>`<tr><td>${AL[l.a]||l.a}</td><td class="g">${F(l.t)}</td></tr>`).join('')||'<tr><td>Belum ada aktivitas</td></tr>')+`</table></div>`)}
+function formSis(){modal(`<h2>Tambah Siswa</h2>Nama lengkap<input id="f1">Username<input id="f2" autocapitalize="none">Password<input id="f3">Kelas<input id="f4" placeholder="VII A"><button onclick="saveS()">Simpan</button>`)}
+function saveS(){const u=$('#f2').value.trim().toLowerCase();if(!$('#f1').value.trim()||!u||$('#f3').value.length<6||!$('#f4').value.trim())return toast('Lengkapi data (password min. 6 karakter)',1);
+if(D.users.some(x=>x.un==u))return toast('Username sudah dipakai',1);D.users.push({id:id(),un:u,pw:h($('#f3').value),role:'siswa',name:$('#f1').value.trim(),cls:$('#f4').value.trim()});save();closeM();toast('Siswa ditambahkan');go('rek')}
+/* ---------- HASIL BELAJAR SISWA ---------- */
+V.has=()=>{const A=vis(me),c=calc(me);return `<div class="row"><h1>Hasil Belajar</h1><div style="font-size:44px">${c.r>=80?'🏆':'⭐'}</div></div><div class="gr">${card('Rata-rata nilai',fx(c.r),'📊')}${card('Aktivitas selesai',c.p+'%','✅')}${card('Nilai tugas',fx(c.t),'📝')}${card('Nilai kuis',fx(c.k),'❓')}</div><div class="card"><div class="pb"><i style="width:${c.p}%"></i></div></div><div class="card tw" style="margin-top:12px"><table><tr><th>Aktivitas</th><th>Jenis</th><th>Status</th><th>Nilai</th><th>Catatan guru</th></tr>`+(A.map(a=>{const x=a.type=='tugas'?sub(a.id,me.id):att(a.id,me.id);return `<tr><td>${E(a.title)}</td><td>${a.type}</td><td>${x?'Selesai':'Belum mengerjakan'}</td><td>${x?.score??'-'}</td><td>${E(x?.fb||'')}</td></tr>`}).join('')||'<tr><td colspan="5">Belum ada aktivitas pembelajaran</td></tr>')+`</table></div>`};
+/* ---------- PROFIL ---------- */
+V.prof=()=>`<h1>Profil</h1><div class="card" style="max-width:480px"><div style="font-size:48px">👤</div><p><b>${E(me.name)}</b></p><p class="g">Username: ${E(me.un)}<br>${me.role=='siswa'?'Kelas: '+E(me.cls):'Guru'}</p><h3>Ubah password</h3>Password baru (min. 6 karakter)<input id="np" type="password"><button onclick="chPw()">Simpan Password</button>${me.role=='guru'?'<hr><button class="red" onclick="if(confirm(\'Hapus SEMUA data dan kembali ke data awal?\')){localStorage.removeItem(K);location.reload()}">Reset Data</button>':''}</div>`;
+function chPw(){const v=$('#np').value;if(v.length<6)return toast('Minimal 6 karakter',1);me.pw=h(v);D.users.find(u=>u.id==me.id).pw=me.pw;save();$('#np').value='';toast('Password diubah')}
+/* ---------- MULAI ---------- */
+const sid=localStorage.getItem('simep_s');if(sid&&(me=D.users.find(u=>u.id==sid)))start();
+</script></body></html>
